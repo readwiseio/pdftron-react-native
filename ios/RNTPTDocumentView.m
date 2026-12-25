@@ -3989,6 +3989,12 @@ NS_ASSUME_NONNULL_END
             }
         }
 
+        // On iOS 27 only the first Highlight tap after opening a document reaches the text selection
+        // tool, so later taps create nothing. Handle it here and act on the current tool instead.
+        if ([menuItem.title isEqualToString:PTLocalizedString(PTHighlightWhiteListKey, nil)]) {
+            menuItem.action = @selector(rnt_highlightSelectedText:);
+        }
+
         // Override action of of overridden annotation menu items.
         if (menuItemId && [self.overrideLongPressMenuBehavior containsObject:menuItemId]) {
             NSString *actionName = [NSString stringWithFormat:@"overriddenPressed_%@",
@@ -4006,6 +4012,14 @@ NS_ASSUME_NONNULL_END
     menuController.menuItems = [permittedItems copy];
 
     return YES;
+}
+
+- (void)rnt_highlightSelectedText:(id)sender
+{
+    PTTool *tool = self.currentDocumentViewController.toolManager.tool;
+    if ([tool isKindOfClass:[PTTextSelectTool class]]) {
+        [(PTTextSelectTool *)tool createTextMarkupAnnot:PTExtendedAnnotTypeHighlight];
+    }
 }
 
 - (void)overriddenAnnotationMenuItemPressed:(NSString *)menuItemId
